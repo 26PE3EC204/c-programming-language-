@@ -1,0 +1,28 @@
+#include <stdio.h>
+#include <math.h>
+
+int main() {
+    double principal, rate, time, amount, compoundInterest;
+
+    // Input values from the user
+    printf("Enter the principal amount: ");
+    scanf("%lf", &principal);
+
+    printf("Enter the annual interest rate (in percentage): ");
+    scanf("%lf", &rate);
+
+    printf("Enter the time period (in years): ");
+    scanf("%lf", &time);
+
+    // Calculate total amount: A = P * (1 + R/100)^T
+    amount = principal * pow((1 + rate / 100), time);
+
+    // Calculate compound interest: CI = A - P
+    compoundInterest = amount - principal;
+
+    // Display the results
+    printf("\nCompound Interest = %.2lf\n", compoundInterest);
+    printf("Total Amount = %.2lf\n", amount);
+
+    return 0;
+}
