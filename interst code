@@ -1,0 +1,29 @@
+#include <stdio.h>
+
+int main() {
+    double principal, interest, time, rate;
+
+    // Input values from the user
+    printf("Enter Principal amount (P): ");
+    scanf("%lf", &principal);
+
+    printf("Enter Total Interest (SI): ");
+    scanf("%lf", &interest);
+
+    printf("Enter Time period in years (T): ");
+    scanf("%lf", &time);
+
+    // Check to avoid division by zero
+    if (principal <= 0 || time <= 0) {
+        printf("Error: Principal and Time must be greater than zero.\n");
+        return 1;
+    }
+
+    // Calculate annual interest rate
+    rate = (interest * 100.0) / (principal * time);
+
+    // Output the result formatted to 2 decimal places
+    printf("Annual Interest Rate = %.2lf%%\n", rate);
+
+    return 0;
+}
