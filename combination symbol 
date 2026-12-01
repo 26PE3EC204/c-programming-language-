@@ -1,0 +1,14 @@
+#include <stdio.h>
+
+int main() {
+    // Combining initialization and increment expressions in a loop
+    for (int i = 0, j = 10; i < j; i++, j--) {
+        printf("i = %d, j = %d\n", i, j);
+    }
+
+    // Combining expressions in an assignment (returns the last value: 30)
+    int x = (10, 20, 30); 
+    printf("x = %d\n", x); // Output: x = 30
+
+    return 0;
+}
