@@ -1,0 +1,37 @@
+#include <stdbool.h>
+
+bool isMatch(char* s, char* p) {
+    int sIdx = 0, pIdx = 0;
+    int starIdx = -1, sTmpIdx = -1;
+
+    while (s[sIdx] != '\0') {
+        // Case 1: Characters match or pattern has '?'
+        if (p[pIdx] == '?' || p[pIdx] == s[sIdx]) {
+            sIdx++;
+            pIdx++;
+        }
+        // Case 2: Pattern has '*', record its position and assume it matches 0 characters first
+        else if (p[pIdx] == '*') {
+            starIdx = pIdx;
+            sTmpIdx = sIdx;
+            pIdx++;
+        }
+        // Case 3: Mismatch, but a previous '*' exists -> backtrack
+        else if (starIdx != -1) {
+            pIdx = starIdx + 1;
+            sTmpIdx++;
+            sIdx = sTmpIdx;
+        }
+        // Case 4: Mismatch and no previous '*' to fall back on
+        else {
+            return false;
+        }
+    }
+
+    // Consume any remaining '*' characters at the end of the pattern
+    while (p[pIdx] == '*') {
+        pIdx++;
+    }
+
+    return p[pIdx] == '\0';
+}
