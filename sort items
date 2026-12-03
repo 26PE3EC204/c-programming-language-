@@ -1,0 +1,156 @@
+#include <stdlib.h>
+#include <stdbool.h>
+
+typedef struct Node {
+    int val;
+    struct Node* next;
+} Node;
+
+// Helper to add a directed edge u -> v in an adjacency list
+void addEdge(Node** head, int v, int* indegree) {
+    Node* newNode = (Node*)malloc(sizeof(Node));
+    newNode->val = v;
+    newNode->next = *head;
+    *head = newNode;
+    indegree[v]++;
+}
+
+// Kahn's Algorithm for Topological Sort
+// Returns sorted array of size V, or NULL if a cycle is detected
+int* topoSort(Node** adj, int* indegree, int V) {
+    int* result = (int*)malloc(V * sizeof(int));
+    int* queue = (int*)malloc(V * sizeof(int));
+    int front = 0, rear = 0, count = 0;
+
+    for (int i = 0; i < V; i++) {
+        if (indegree[i] == 0) {
+            queue[rear++] = i;
+        }
+    }
+
+    while (front < rear) {
+        int u = queue[front++];
+        result[count++] = u;
+
+        for (Node* curr = adj[u]; curr != NULL; curr = curr->next) {
+            int v = curr->val;
+            if (--indegree[v] == 0) {
+                queue[rear++] = v;
+            }
+        }
+    }
+
+    free(queue);
+    if (count != V) {
+        free(result);
+        return NULL; // Cycle detected
+    }
+    return result;
+}
+
+// Helper to free adjacency lists
+void freeGraph(Node** adj, int V) {
+    for (int i = 0; i < V; i++) {
+        Node* curr = adj[i];
+        while (curr != NULL) {
+            Node* temp = curr;
+            curr = curr->next;
+            free(temp);
+        }
+    }
+    free(adj);
+}
+
+/**
+ * Note: The returned array must be malloced, assume caller calls free().
+ */
+int* sortItems(int n, int m, int* group, int groupSize, int** beforeItems, int beforeItemsSize, int* beforeItemsColSize, int* returnSize) {
+    // 1. Assign unique group IDs to ungrouped items (group[i] == -1)
+    int totalGroups = m;
+    for (int i = 0; i < n; i++) {
+        if (group[i] == -1) {
+            group[i] = totalGroups++;
+        }
+    }
+
+    // 2. Build Item Graph and Group Graph
+    Node** itemAdj = (Node**)calloc(n, sizeof(Node*));
+    int* itemIndegree = (int*)calloc(n, sizeof(int));
+
+    Node** groupAdj = (Node**)calloc(totalGroups, sizeof(Node*));
+    int* groupIndegree = (int*)calloc(totalGroups, sizeof(int));
+
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < beforeItemsColSize[i]; j++) {
+            int prev = beforeItems[i][j];
+            // Add item dependency: prev -> i
+            addEdge(&itemAdj[prev], i, itemIndegree);
+
+            // If they belong to different groups, add group dependency: group[prev] -> group[i]
+            if (group[prev] != group[i]) {
+                addEdge(&groupAdj[group[prev]], group[i], groupIndegree);
+            }
+        }
+    }
+
+    // 3. Topologically sort both graphs
+    int* itemOrder = topoSort(itemAdj, itemIndegree, n);
+    int* groupOrder = topoSort(groupAdj, groupIndegree, totalGroups);
+
+    // Clean up graphs
+    freeGraph(itemAdj, n);
+    free(itemIndegree);
+    freeGraph(groupAdj, totalGroups);
+    free(groupIndegree);
+
+    // If either has a cycle, no valid ordering exists
+    if (!itemOrder || !groupOrder) {
+        free(itemOrder);
+        free(groupOrder);
+        *returnSize = 0;
+        return NULL;
+    }
+
+    // 4. Bucket sorted items into their respective groups
+    Node** groupBuckets = (Node**)calloc(totalGroups, sizeof(Node*));
+    Node** groupTails = (Node**)calloc(totalGroups, sizeof(Node*));
+
+    for (int i = 0; i < n; i++) {
+        int item = itemOrder[i];
+        int g = group[item];
+
+        Node* newNode = (Node*)malloc(sizeof(Node));
+        newNode->val = item;
+        newNode->next = NULL;
+
+        if (groupTails[g] == NULL) {
+            groupBuckets[g] = groupTails[g] = newNode;
+        } else {
+            groupTails[g]->next = newNode;
+            groupTails[g] = newNode;
+        }
+    }
+
+    // 5. Assemble final answer following groupOrder
+    int* ans = (int*)malloc(n * sizeof(int));
+    int idx = 0;
+
+    for (int i = 0; i < totalGroups; i++) {
+        int g = groupOrder[i];
+        Node* curr = groupBuckets[g];
+        while (curr != NULL) {
+            ans[idx++] = curr->val;
+            Node* temp = curr;
+            curr = curr->next;
+            free(temp);
+        }
+    }
+
+    free(groupBuckets);
+    free(groupTails);
+    free(itemOrder);
+    free(groupOrder);
+
+    *returnSize = n;
+    return ans;
+}
