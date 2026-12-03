@@ -1,0 +1,77 @@
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct {
+    char* sorted;
+    char* original;
+} WordPair;
+
+// Comparator to sort characters inside a single word
+int compareChars(const void* a, const void* b) {
+    return (*(const char*)a - *(const char*)b);
+}
+
+// Comparator to sort WordPairs by their sorted string key
+int comparePairs(const void* a, const void* b) {
+    const WordPair* pairA = (const WordPair*)a;
+    const WordPair* pairB = (const WordPair*)b;
+    return strcmp(pairA->sorted, pairB->sorted);
+}
+
+/**
+ * Return an array of arrays of size *returnSize.
+ * The sizes of the arrays are returned as *returnColumnSizes array.
+ * Note: Both returned array and *columnSizes array must be malloced, assume caller calls free().
+ */
+char*** groupAnagrams(char** strs, int strsSize, int* returnSize, int** returnColumnSizes) {
+    *returnSize = 0;
+    if (strsSize == 0) {
+        *returnColumnSizes = NULL;
+        return NULL;
+    }
+
+    // 1. Create pairs of (sorted_word, original_word)
+    WordPair* pairs = (WordPair*)malloc(strsSize * sizeof(WordPair));
+    for (int i = 0; i < strsSize; i++) {
+        int len = strlen(strs[i]);
+        pairs[i].sorted = (char*)malloc((len + 1) * sizeof(char));
+        strcpy(pairs[i].sorted, strs[i]);
+        qsort(pairs[i].sorted, len, sizeof(char), compareChars);
+        pairs[i].original = strs[i];
+    }
+
+    // 2. Sort all pairs by their sorted character signature
+    qsort(pairs, strsSize, sizeof(WordPair), comparePairs);
+
+    // 3. Allocate output arrays
+    char*** result = (char***)malloc(strsSize * sizeof(char**));
+    *returnColumnSizes = (int*)malloc(strsSize * sizeof(int));
+
+    // 4. Group adjacent pairs that share the same sorted key
+    int i = 0;
+    while (i < strsSize) {
+        int j = i + 1;
+        while (j < strsSize && strcmp(pairs[i].sorted, pairs[j].sorted) == 0) {
+            j++;
+        }
+
+        int groupSize = j - i;
+        result[*returnSize] = (char**)malloc(groupSize * sizeof(char*));
+        (*returnColumnSizes)[*returnSize] = groupSize;
+
+        for (int k = 0; k < groupSize; k++) {
+            result[*returnSize][k] = pairs[i + k].original;
+        }
+
+        (*returnSize)++;
+        i = j;
+    }
+
+    // 5. Free temporary sorted strings and pairs array
+    for (int idx = 0; idx < strsSize; idx++) {
+        free(pairs[idx].sorted);
+    }
+    free(pairs);
+
+    return result;
+}
