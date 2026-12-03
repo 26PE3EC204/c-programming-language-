@@ -1,0 +1,75 @@
+#include <stdlib.h>
+#include <stdbool.h>
+#include <string.h>
+
+// Comparator function for qsort
+int compare(const void* a, const void* b) {
+    return (*(int*)a - *(int*)b);
+}
+
+void backtrack(int* nums, int numsSize, bool* visited, int* path, int depth, 
+               int*** results, int* returnSize, int** returnColumnSizes) {
+    // Base case: a full unique permutation is formed
+    if (depth == numsSize) {
+        (*results)[*returnSize] = (int*)malloc(numsSize * sizeof(int));
+        memcpy((*results)[*returnSize], path, numsSize * sizeof(int));
+        (*returnColumnSizes)[*returnSize] = numsSize;
+        (*returnSize)++;
+        return;
+    }
+
+    for (int i = 0; i < numsSize; i++) {
+        // Skip if already used in the current path
+        if (visited[i]) {
+            continue;
+        }
+        // Skip duplicate elements at the same recursion level
+        if (i > 0 && nums[i] == nums[i - 1] && !visited[i - 1]) {
+            continue;
+        }
+
+        // Choose
+        visited[i] = true;
+        path[depth] = nums[i];
+
+        // Explore
+        backtrack(nums, numsSize, visited, path, depth + 1, results, returnSize, returnColumnSizes);
+
+        // Un-choose (Backtrack)
+        visited[i] = false;
+    }
+}
+
+/**
+ * Return an array of arrays of size *returnSize.
+ * The sizes of the arrays are returned as *returnColumnSizes array.
+ * Note: Both returned array and *columnSizes array must be malloced, assume caller calls free().
+ */
+int** permuteUnique(int* nums, int numsSize, int* returnSize, int** returnColumnSizes) {
+    *returnSize = 0;
+    
+    // Max possible permutations is 8! = 40,320 (given constraint: nums.length <= 8)
+    int maxPerms = 1;
+    for (int i = 2; i <= numsSize; i++) {
+        maxPerms *= i;
+    }
+
+    // Allocate memory for results and column sizes
+    int** results = (int**)malloc(maxPerms * sizeof(int*));
+    *returnColumnSizes = (int*)malloc(maxPerms * sizeof(int));
+
+    // Sort array to group duplicates together
+    qsort(nums, numsSize, sizeof(int), compare);
+
+    // Helper arrays for backtracking
+    bool* visited = (bool*)calloc(numsSize, sizeof(bool));
+    int* path = (int*)malloc(numsSize * sizeof(int));
+
+    backtrack(nums, numsSize, visited, path, 0, &results, returnSize, returnColumnSizes);
+
+    // Free temporary helper arrays
+    free(visited);
+    free(path);
+
+    return results;
+}
