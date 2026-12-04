@@ -1,0 +1,24 @@
+double myPow(double x, int n) {
+    long long exp = n;
+    long double base = x;
+    long double result = 1.0L;
+    
+    if (exp < 0) {
+        exp = -exp;
+    }
+    
+    while (exp > 0) {
+        if (exp % 2 == 1) {
+            result *= base;
+        }
+        base *= base;
+        exp /= 2;
+    }
+    
+    // Divide at the end instead of the start to preserve precision
+    if (n < 0) {
+        return (double)(1.0L / result);
+    }
+    
+    return (double)result;
+}
